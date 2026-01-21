@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON File Optimizer - OSRS Flip Data</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .upload-section {
+            padding: 40px;
+            text-align: center;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .upload-zone {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 60px 20px;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-zone:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .upload-zone.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .upload-zone input[type="file"] {
+            display: none;
+        }
+
+        .stats-section {
+            display: none;
+            padding: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .size-breakdown-section {
+            display: none;
+            padding: 30px;
+            background: #f8f9fa;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .size-breakdown-section h3 {
+            margin-bottom: 20px;
+            font-size: 18px;
+            color: #333;
+        }
+
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .breakdown-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .breakdown-card h4 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .size-bar-container {
+            margin-bottom: 15px;
+        }
+
+        .size-bar-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        .size-bar {
+            height: 24px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .size-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .size-bar-fill.large {
+            background: linear-gradient(90deg, #dc3545, #c82333);
+        }
+
+        .size-bar-fill.medium {
+            background: linear-gradient(90deg, #ffc107, #e0a800);
+        }
+
+        .size-bar-fill.small {
+            background: linear-gradient(90deg, #28a745, #218838);
+        }
+
+        .field-breakdown {
+            margin-top: 15px;
+        }
+
+        .field-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 12px;
+        }
+
+        .field-name {
+            color: #333;
+        }
+
+        .field-size {
+            color: #666;
+            font-weight: 600;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 13px;
+        }
+
+        .warning-box strong {
+            color: #856404;
+        }
+
+        .controls-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .control-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .control-card h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .filter-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .radio-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .radio-option input[type="radio"],
+        .radio-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .preview-section {
+            display: none;
+            background: #f8f9fa;
+            padding: 30px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .preview-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .preview-card h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .preview-value {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .preview-value.savings {
+            color: #28a745;
+        }
+
+        .preview-value.new-size {
+            color: #667eea;
+        }
+
+        .preview-value.percentage {
+            color: #764ba2;
+        }
+
+        .preview-label {
+            font-size: 13px;
+            color: #6c757d;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.5s ease;
+        }
+
+        .error-message {
+            display: none;
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+
+        .success-message {
+            display: none;
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+
+        .file-info {
+            background: #e7f3ff;
+            border: 1px solid #b8daff;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .file-info strong {
+            color: #004085;
+        }
+
+        .details-section {
+            display: none;
+            padding: 30px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .details-section h3 {
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-BOUGHT { background: #d4edda; color: #155724; }
+        .status-SOLD { background: #cce5ff; color: #004085; }
+        .status-CANCELLED_BUY { background: #fff3cd; color: #856404; }
+        .status-CANCELLED_SELL { background: #fff3cd; color: #856404; }
+        .status-BUYING { background: #d1ecf1; color: #0c5460; }
+        .status-SELLING { background: #f8d7da; color: #721c24; }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .loading-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            font-size: 18px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading-subtext {
+            margin-top: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text">Loading and analyzing your file...</div>
+        <div class="loading-subtext" id="loadingSubtext">This may take a moment for large files</div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>📦 JSON File Optimizer</h1>
+            <p>Upload your OSRS flip data to analyze and optimize</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">📁</div>
+                <h3>Drop your JSON file here or click to upload</h3>
+                <p style="color: #999; margin-top: 10px;">Supports: .json files</p>
+                <input type="file" id="fileInput" accept=".json">
+            </div>
+            <div class="file-info" id="fileInfo" style="display: none;"></div>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+        <div class="success-message" id="successMessage"></div>
+
+        <div class="stats-section" id="statsSection">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalTrades">0</div>
+                    <div class="stat-label">Total Trades</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalOffers">0</div>
+                    <div class="stat-label">Total Offers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="fileSize">0 MB</div>
+                    <div class="stat-label">File Size</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="lastOffersCount">0</div>
+                    <div class="stat-label">Last Offers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgOffersPerTrade">0</div>
+                    <div class="stat-label">Avg Offers/Trade</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="maxOffersInTrade">0</div>
+                    <div class="stat-label">Max Offers/Trade</div>
+                </div>
+            </div>
+
+            <button class="btn-primary" id="showDetailsBtn">📊 View Trade Details</button>
+            <button class="btn-secondary" id="showBreakdownBtn" style="margin-left: 10px;">📈 View Size Breakdown</button>
+        </div>
+
+        <div class="details-section" id="detailsSection">
+            <h3>📋 Trade Details</h3>
+            <div class="table-container">
+                <table id="tradesTable">
+                    <thead>
+                        <tr>
+                            <th>Trade ID</th>
+                            <th>Item Name</th>
+                            <th>Offers Count</th>
+                            <th>Oldest Offer</th>
+                            <th>Newest Offer</th>
+                            <th>Status Breakdown</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="size-breakdown-section" id="sizeBreakdownSection">
+            <h3>📊 Size Breakdown Analysis</h3>
+            <div class="breakdown-grid">
+                <div class="breakdown-card">
+                    <h4>Top-Level Keys</h4>
+                    <div id="topLevelBreakdown"></div>
+                </div>
+
+                <div class="breakdown-card">
+                    <h4>Trade Structure</h4>
+                    <div id="tradeStructureBreakdown"></div>
+                </div>
+
+                <div class="breakdown-card">
+                    <h4>Offer Field Breakdown</h4>
+                    <div id="offerFieldBreakdown"></div>
+                </div>
+            </div>
+
+            <div class="breakdown-card">
+                <h4>Recipe Flip Groups Analysis</h4>
+                <div id="recipeFlipAnalysis"></div>
+            </div>
+        </div>
+
+        <div class="controls-section" id="controlsSection" style="display: none;">
+            <div class="controls-grid">
+                <div class="control-card">
+                    <h3>🗑️ Filter Old Offers</h3>
+                    <div class="filter-options">
+                        <label class="radio-option">
+                            <input type="radio" name="filter" value="none" checked>
+                            <div>
+                                <strong>No filter</strong>
+                                <div style="font-size: 12px; color: #666;">Keep all offers</div>
+                            </div>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="filter" value="1d">
+                            <div>
+                                <strong>Remove offers older than 1 day</strong>
+                                <div style="font-size: 12px; color: #666;">Keep only recent trades</div>
+                            </div>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="filter" value="1w">
+                            <div>
+                                <strong>Remove offers older than 1 week</strong>
+                                <div style="font-size: 12px; color: #666;">Balance history and size</div>
+                            </div>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="filter" value="1m">
+                            <div>
+                                <strong>Remove offers older than 1 month</strong>
+                                <div style="font-size: 12px; color: #666;">Recent trading activity</div>
+                            </div>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="filter" value="3m">
+                            <div>
+                                <strong>Remove offers older than 3 months</strong>
+                                <div style="font-size: 12px; color: #666;">Keep quarterly data</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="control-card">
+                    <h3>⚙️ Options</h3>
+                    <div class="filter-options">
+                        <label class="radio-option">
+                            <input type="checkbox" id="removeLastOffers">
+                            <div>
+                                <strong>Remove lastOffers</strong>
+                                <div style="font-size: 12px; color: #666;">Remove lastOffers array entirely</div>
+                            </div>
+                        </label>
+                        <label class="radio-option">
+                            <input type="checkbox" id="removeRecipeFlipGroups">
+                            <div>
+                                <strong>⚠️ Remove recipeFlipGroups</strong>
+                                <div style="font-size: 12px; color: #666;">Remove all recipe flip history (can be HUGE!)</div>
+                            </div>
+                        </label>
+                        <label class="radio-option">
+                            <input type="checkbox" id="removeMetadata">
+                            <div>
+                                <strong>Remove other metadata</strong>
+                                <div style="font-size: 12px; color: #666;">Remove sessionStartTime, accumulatedSessionTimeMillis, slotTimers, lastStoredAt, lastModifiedAt</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" id="previewBtn">🔍 Preview Optimization</button>
+                <button class="btn-success" id="downloadBtn" disabled>⬇️ Download Optimized JSON</button>
+                <button class="btn-secondary" id="resetBtn">🔄 Reset</button>
+            </div>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+            <h3 style="margin-bottom: 20px; font-size: 18px;">📈 Optimization Preview</h3>
+            <div class="preview-grid">
+                <div class="preview-card">
+                    <h3>Original Size</h3>
+                    <div class="preview-value" id="originalSize">0 MB</div>
+                    <div class="preview-label">File size</div>
+                </div>
+                <div class="preview-card">
+                    <h3>New Size</h3>
+                    <div class="preview-value new-size" id="newSize">0 MB</div>
+                    <div class="preview-label">After optimization</div>
+                </div>
+                <div class="preview-card">
+                    <h3>Space Saved</h3>
+                    <div class="preview-value savings" id="spaceSaved">0 MB</div>
+                    <div class="preview-label">Total reduction</div>
+                </div>
+                <div class="preview-card">
+                    <h3>Reduction</h3>
+                    <div class="preview-value percentage" id="reductionPercent">0%</div>
+                    <div class="preview-label">Percentage saved</div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 100%"></div>
+            </div>
+            <p style="text-align: center; margin-top: 10px; color: #666; font-size: 14px;">
+                <span id="offersRemoved">0</span> offers removed from <span id="tradesAffected">0</span> trades
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let originalData = null;
+        let originalSize = 0;
+        let optimizedData = null;
+        let originalString = '';
+        let sizeAnalysis = null;
+
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const statsSection = document.getElementById('statsSection');
+        const controlsSection = document.getElementById('controlsSection');
+        const previewSection = document.getElementById('previewSection');
+        const detailsSection = document.getElementById('detailsSection');
+        const sizeBreakdownSection = document.getElementById('sizeBreakdownSection');
+        const errorMessage = document.getElementById('errorMessage');
+        const successMessage = document.getElementById('successMessage');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingSubtext = document.getElementById('loadingSubtext');
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            setTimeout(() => {
+                errorMessage.style.display = 'none';
+            }, 5000);
+        }
+
+        function showSuccess(message) {
+            successMessage.textContent = message;
+            successMessage.style.display = 'block';
+            setTimeout(() => {
+                successMessage.style.display = 'none';
+            }, 3000);
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatDate(timestamp) {
+            if (!timestamp) return 'N/A';
+            const date = new Date(timestamp);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
+        function handleFile(file) {
+            if (!file.name.endsWith('.json')) {
+                showError('Please upload a JSON file');
+                return;
+            }
+
+            originalSize = file.size;
+
+            fileInfo.innerHTML = `
+                <strong>File:</strong> ${file.name}<br>
+                <strong>Size:</strong> ${formatBytes(file.size)}<br>
+                <strong>Type:</strong> ${file.type || 'application/json'}
+            `;
+            fileInfo.style.display = 'block';
+
+            loadingSubtext.textContent = `Processing ${formatBytes(file.size)} file...`;
+            loadingOverlay.classList.add('active');
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                requestAnimationFrame(() => {
+                    try {
+                        originalString = e.target.result;
+                        originalData = JSON.parse(originalString);
+                        sizeAnalysis = analyzeSize(originalData, originalString);
+
+                        displayStats();
+                        displaySizeBreakdown();
+
+                        statsSection.style.display = 'block';
+                        controlsSection.style.display = 'block';
+                        previewSection.style.display = 'none';
+                        detailsSection.style.display = 'none';
+                        sizeBreakdownSection.style.display = 'none';
+                        document.getElementById('downloadBtn').disabled = true;
+
+                        loadingOverlay.classList.remove('active');
+                    } catch (err) {
+                        loadingOverlay.classList.remove('active');
+                        showError('Failed to parse JSON file: ' + err.message);
+                    }
+                });
+            };
+            reader.onerror = () => {
+                loadingOverlay.classList.remove('active');
+                showError('Failed to read file. Please try again.');
+            };
+            reader.readAsText(file);
+        }
+
+        function analyzeSize(data, jsonString) {
+            const jsonStr = jsonString;
+
+            const topLevel = {};
+            let totalSize = 0;
+
+            for (const [key, value] of Object.entries(data)) {
+                const keyStr = `"${key}":`;
+                const valueStr = JSON.stringify(value);
+                const size = keyStr.length + valueStr.length;
+                topLevel[key] = {
+                    size: size,
+                    sizeBytes: size,
+                    count: Array.isArray(value) ? value.length : (typeof value === 'object' && value !== null ? Object.keys(value).length : 1)
+                };
+                totalSize += size;
+            }
+
+            let totalTradeSize = 0;
+            let totalOffersSize = 0;
+            let totalOffersCount = 0;
+            let totalNamesSize = 0;
+            let totalOtherFieldsSize = 0;
+            let totalHFieldsSize = 0;
+
+            if (data.trades && Array.isArray(data.trades)) {
+                for (const trade of data.trades) {
+                    const tradeStr = JSON.stringify(trade);
+                    totalTradeSize += tradeStr.length;
+
+                    if (trade.name) {
+                        totalNamesSize += JSON.stringify(trade.name).length;
+                    }
+
+                    if (trade.h && typeof trade.h === 'object') {
+                        for (const [key, value] of Object.entries(trade.h)) {
+                            if (key === 'sO') {
+                                const offersStr = JSON.stringify(value);
+                                totalOffersSize += offersStr.length;
+                                if (Array.isArray(value)) {
+                                    totalOffersCount += value.length;
+                                }
+                            } else {
+                                totalHFieldsSize += JSON.stringify(value).length + key.length;
+                            }
+                        }
+                    }
+
+                    for (const [key, value] of Object.entries(trade)) {
+                        if (key !== 'h') {
+                            totalOtherFieldsSize += JSON.stringify(value).length + key.length;
+                        }
+                    }
+                }
+            }
+
+            let totalRecipeFlipSize = 0;
+            let totalRecipeGroups = 0;
+            let totalRecipeFlips = 0;
+
+            if (data.recipeFlipGroups && Array.isArray(data.recipeFlipGroups)) {
+                totalRecipeGroups = data.recipeFlipGroups.length;
+                const recipeStr = JSON.stringify(data.recipeFlipGroups);
+                totalRecipeFlipSize = recipeStr.length;
+
+                for (const group of data.recipeFlipGroups) {
+                    if (group.recipeFlips && Array.isArray(group.recipeFlips)) {
+                        totalRecipeFlips += group.recipeFlips.length;
+                    }
+                }
+            }
+
+            let sampleOfferFields = null;
+            if (data.trades && data.trades.length > 0) {
+                for (const trade of data.trades) {
+                    if (trade.h && trade.h.sO && trade.h.sO.length > 0) {
+                        sampleOfferFields = Object.keys(trade.h.sO[0]);
+                        break;
+                    }
+                }
+            }
+
+            return {
+                topLevel,
+                totalSize,
+                trade: {
+                    totalSize: totalTradeSize,
+                    offersSize: totalOffersSize,
+                    offersCount: totalOffersCount,
+                    namesSize: totalNamesSize,
+                    otherFieldsSize: totalOtherFieldsSize,
+                    hFieldsSize: totalHFieldsSize
+                },
+                recipeFlip: {
+                    totalSize: totalRecipeFlipSize,
+                    groupsCount: totalRecipeGroups,
+                    flipsCount: totalRecipeFlips
+                },
+                sampleOfferFields
+            };
+        }
+
+        function displaySizeBreakdown() {
+            if (!sizeAnalysis) return;
+
+            const { topLevel, trade, recipeFlip, sampleOfferFields } = sizeAnalysis;
+
+            document.getElementById('topLevelBreakdown').innerHTML = Object.entries(topLevel)
+                .sort((a, b) => b[1].size - a[1].size)
+                .map(([key, info]) => {
+                    const percent = ((info.size / sizeAnalysis.totalSize) * 100).toFixed(1);
+                    const barClass = percent > 50 ? 'large' : percent > 20 ? 'medium' : 'small';
+                    return `
+                        <div class="size-bar-container">
+                            <div class="size-bar-label">
+                                <span>${key}</span>
+                                <span>${formatBytes(info.size)} (${percent}%)</span>
+                            </div>
+                            <div class="size-bar">
+                                <div class="size-bar-fill ${barClass}" style="width: ${percent}%">${info.count > 0 ? info.count.toLocaleString() : ''}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+            document.getElementById('tradeStructureBreakdown').innerHTML = `
+                <div class="field-breakdown">
+                    <div class="field-row">
+                        <span class="field-name">Total trades</span>
+                        <span class="field-size">${topLevel.trades?.count?.toLocaleString() || 0}</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-name">Total offers in trades</span>
+                        <span class="field-size">${trade.offersCount?.toLocaleString() || 0}</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-name">Offers (sO)</span>
+                        <span class="field-size">${formatBytes(trade.offersSize)}</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-name">Item names</span>
+                        <span class="field-size">${formatBytes(trade.namesSize)}</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-name">Trade.h (excl sO)</span>
+                        <span class="field-size">${formatBytes(trade.hFieldsSize)}</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-name">Other trade fields</span>
+                        <span class="field-size">${formatBytes(trade.otherFieldsSize)}</span>
+                    </div>
+                </div>
+            `;
+
+            if (recipeFlip.totalSize > 0) {
+                const percent = ((recipeFlip.totalSize / sizeAnalysis.totalSize) * 100).toFixed(1);
+                document.getElementById('recipeFlipAnalysis').innerHTML = `
+                    <div class="field-breakdown">
+                        <div class="field-row">
+                            <span class="field-name">Total size</span>
+                            <span class="field-size">${formatBytes(recipeFlip.totalSize)} (${percent}%)</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-name">Recipe groups</span>
+                            <span class="field-size">${recipeFlip.groupsCount.toLocaleString()}</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-name">Total recipe flips</span>
+                            <span class="field-size">${recipeFlip.flipsCount.toLocaleString()}</span>
+                        </div>
+                        <div class="field-row">
+                            <span class="field-name">Avg flips per group</span>
+                            <span class="field-size">${recipeFlip.groupsCount > 0 ? (recipeFlip.flipsCount / recipeFlip.groupsCount).toFixed(1) : 0}</span>
+                        </div>
+                    </div>
+                    ${percent > 50 ? `<div class="warning-box"><strong>⚠️ Warning:</strong> recipeFlipGroups is taking up ${percent}% of your file! Removing it can save ${formatBytes(recipeFlip.totalSize)}.</div>` : ''}
+                `;
+            } else {
+                document.getElementById('recipeFlipAnalysis').innerHTML = '<p style="color: #999; font-size: 13px;">No recipe flip groups found in this file.</p>';
+            }
+
+            if (sampleOfferFields && sampleOfferFields.length > 0) {
+                document.getElementById('offerFieldBreakdown').innerHTML = `
+                    <div class="field-breakdown">
+                        <p style="font-size: 11px; color: #999; margin-bottom: 10px;">Sample offer has ${sampleOfferFields.length} fields</p>
+                        ${sampleOfferFields.slice(0, 10).map(field => {
+                            const fieldSize = JSON.stringify({[field]: 'sample'}).length;
+                            const sampleOfferStr = JSON.stringify({uuid: 'sample', b: true, id: 123, cQIT: 1, p: 100, t: 1234567890, s: 0, st: 'BOUGHT', tAA: 0, tSFO: 0, tQIT: 1, tradeStartedAt: 1234567890, beforeLogin: false});
+                            const avgFieldSize = sampleOfferStr.length / sampleOfferFields.length;
+                            const percent = Math.round((fieldSize / sampleOfferStr.length) * 100);
+                            return `
+                                <div class="field-row">
+                                    <span class="field-name">${field}</span>
+                                    <span class="field-size">~${percent}% per offer</span>
+                                </div>
+                            `;
+                        }).join('')}
+                        ${sampleOfferFields.length > 10 ? `<p style="font-size: 11px; color: #999; margin-top: 5px;">...and ${sampleOfferFields.length - 10} more fields</p>` : ''}
+                    </div>
+                `;
+            } else {
+                document.getElementById('offerFieldBreakdown').innerHTML = '<p style="color: #999; font-size: 13px;">No offers found in this file.</p>';
+            }
+        }
+
+        function displayStats() {
+            const data = originalData;
+
+            if (!data.trades || !Array.isArray(data.trades)) {
+                showError('Invalid file format: missing trades array');
+                return;
+            }
+
+            let totalOffers = 0;
+            let offerCounts = [];
+            let tradesData = [];
+
+            for (const trade of data.trades) {
+                let offerCount = 0;
+                let oldestOffer = null;
+                let newestOffer = null;
+                let statusCounts = {};
+
+                if (trade.h && trade.h.sO && Array.isArray(trade.h.sO)) {
+                    offerCount = trade.h.sO.length;
+                    totalOffers += offerCount;
+
+                    for (const offer of trade.h.sO) {
+                        if (offer.t) {
+                            if (!oldestOffer || offer.t < oldestOffer) oldestOffer = offer.t;
+                            if (!newestOffer || offer.t > newestOffer) newestOffer = offer.t;
+                        }
+                        if (offer.st) {
+                            statusCounts[offer.st] = (statusCounts[offer.st] || 0) + 1;
+                        }
+                    }
+                }
+
+                offerCounts.push(offerCount);
+
+                tradesData.push({
+                    id: trade.id,
+                    name: trade.name,
+                    offerCount,
+                    oldestOffer,
+                    newestOffer,
+                    statusCounts
+                });
+            }
+
+            const avgOffers = offerCounts.length > 0 ? (totalOffers / offerCounts.length).toFixed(1) : 0;
+            const maxOffers = offerCounts.length > 0 ? Math.max(...offerCounts) : 0;
+            const lastOffersCount = data.lastOffers ? Object.keys(data.lastOffers).length : 0;
+
+            document.getElementById('totalTrades').textContent = data.trades.length;
+            document.getElementById('totalOffers').textContent = totalOffers.toLocaleString();
+            document.getElementById('fileSize').textContent = formatBytes(originalSize);
+            document.getElementById('lastOffersCount').textContent = lastOffersCount;
+            document.getElementById('avgOffersPerTrade').textContent = avgOffers;
+            document.getElementById('maxOffersInTrade').textContent = maxOffers.toLocaleString();
+
+            populateTradesTable(tradesData);
+        }
+
+        function populateTradesTable(tradesData) {
+            const tbody = document.getElementById('tradesTableBody');
+            tbody.innerHTML = '';
+
+            tradesData.forEach(trade => {
+                const row = document.createElement('tr');
+
+                const statusHtml = Object.entries(trade.statusCounts)
+                    .map(([status, count]) => `<span class="status-badge status-${status}">${status}: ${count}</span>`)
+                    .join(' ');
+
+                row.innerHTML = `
+                    <td>${trade.id}</td>
+                    <td>${trade.name || 'Unknown'}</td>
+                    <td>${trade.offerCount.toLocaleString()}</td>
+                    <td>${trade.oldestOffer ? formatDate(trade.oldestOffer) : 'N/A'}</td>
+                    <td>${trade.newestOffer ? formatDate(trade.newestOffer) : 'N/A'}</td>
+                    <td>${statusHtml || 'N/A'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        document.getElementById('showDetailsBtn').addEventListener('click', () => {
+            detailsSection.style.display = detailsSection.style.display === 'none' ? 'block' : 'none';
+        });
+
+        document.getElementById('showBreakdownBtn').addEventListener('click', () => {
+            sizeBreakdownSection.style.display = sizeBreakdownSection.style.display === 'none' ? 'block' : 'none';
+        });
+
+        document.getElementById('previewBtn').addEventListener('click', () => {
+            if (!originalData) return;
+
+            const previewBtn = document.getElementById('previewBtn');
+            const originalBtnText = previewBtn.textContent;
+
+            loadingSubtext.textContent = 'Optimizing your data...';
+            loadingOverlay.classList.add('active');
+            previewBtn.disabled = true;
+            previewBtn.textContent = 'Processing...';
+
+            requestAnimationFrame(() => {
+                try {
+                    const filterValue = document.querySelector('input[name="filter"]:checked').value;
+                    const removeLastOffers = document.getElementById('removeLastOffers').checked;
+                    const removeRecipeFlipGroups = document.getElementById('removeRecipeFlipGroups').checked;
+                    const removeMetadata = document.getElementById('removeMetadata').checked;
+
+                    const cutoffDate = getCutoffDate(filterValue);
+
+                    optimizedData = JSON.parse(JSON.stringify(originalData));
+
+                    let totalOffersRemoved = 0;
+                    let tradesAffected = 0;
+
+                    optimizedData.trades = optimizedData.trades.filter(trade => {
+                        if (!trade.h || !trade.h.sO || !Array.isArray(trade.h.sO)) {
+                            return true;
+                        }
+
+                        const originalCount = trade.h.sO.length;
+
+                        if (cutoffDate) {
+                            trade.h.sO = trade.h.sO.filter(offer => {
+                                if (!offer.t) return true;
+                                return offer.t >= cutoffDate;
+                            });
+                        }
+
+                        if (trade.h.sO.length === 0) {
+                            delete trade.h;
+                            return false;
+                        }
+
+                        if (trade.h.sO.length !== originalCount) {
+                            tradesAffected++;
+                            totalOffersRemoved += (originalCount - trade.h.sO.length);
+                        }
+
+                        return true;
+                    });
+
+                    if (removeLastOffers) {
+                        delete optimizedData.lastOffers;
+                    }
+
+                    if (removeRecipeFlipGroups) {
+                        delete optimizedData.recipeFlipGroups;
+                    }
+
+                    if (removeMetadata) {
+                        delete optimizedData.sessionStartTime;
+                        delete optimizedData.accumulatedSessionTimeMillis;
+                        delete optimizedData.slotTimers;
+                        delete optimizedData.lastStoredAt;
+                        delete optimizedData.lastModifiedAt;
+                    }
+
+                    const optimizedString = JSON.stringify(optimizedData, null, 0);
+                    const newSize = optimizedString.length;
+
+                    updatePreview(originalSize, newSize, totalOffersRemoved, tradesAffected);
+                    document.getElementById('downloadBtn').disabled = false;
+                    showSuccess('Preview generated! Review the optimization results below.');
+                } catch (err) {
+                    showError('Error during optimization: ' + err.message);
+                } finally {
+                    loadingOverlay.classList.remove('active');
+                    previewBtn.disabled = false;
+                    previewBtn.textContent = originalBtnText;
+                }
+            });
+        });
+
+        function getCutoffDate(filterValue) {
+            const now = Date.now();
+            switch (filterValue) {
+                case '1d':
+                    return now - (24 * 60 * 60 * 1000);
+                case '1w':
+                    return now - (7 * 24 * 60 * 60 * 1000);
+                case '1m':
+                    return now - (30 * 24 * 60 * 60 * 1000);
+                case '3m':
+                    return now - (90 * 24 * 60 * 60 * 1000);
+                default:
+                    return null;
+            }
+        }
+
+        function updatePreview(originalSize, newSize, offersRemoved, tradesAffected) {
+            const spaceSaved = originalSize - newSize;
+            const reductionPercent = ((spaceSaved / originalSize) * 100).toFixed(1);
+            const newPercent = 100 - parseFloat(reductionPercent);
+
+            document.getElementById('originalSize').textContent = formatBytes(originalSize);
+            document.getElementById('newSize').textContent = formatBytes(newSize);
+            document.getElementById('spaceSaved').textContent = formatBytes(spaceSaved);
+            document.getElementById('reductionPercent').textContent = reductionPercent + '%';
+            document.getElementById('progressFill').style.width = newPercent + '%';
+            document.getElementById('offersRemoved').textContent = offersRemoved.toLocaleString();
+            document.getElementById('tradesAffected').textContent = tradesAffected.toLocaleString();
+
+            previewSection.style.display = 'block';
+        }
+
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            if (!optimizedData) return;
+
+            const downloadBtn = document.getElementById('downloadBtn');
+            const originalBtnText = downloadBtn.textContent;
+
+            loadingSubtext.textContent = 'Generating and downloading file...';
+            loadingOverlay.classList.add('active');
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = 'Downloading...';
+
+            requestAnimationFrame(() => {
+                try {
+                    const optimizedString = JSON.stringify(optimizedData, null, 2);
+                    const blob = new Blob([optimizedString], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'optimized_' + (fileInfo.textContent.match(/File:\s+(\S+)/)?.[1] || 'data.json');
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => {
+                        URL.revokeObjectURL(url);
+                    }, 100);
+                    showSuccess('File downloaded successfully!');
+                } catch (err) {
+                    showError('Error downloading file: ' + err.message);
+                } finally {
+                    loadingOverlay.classList.remove('active');
+                    downloadBtn.disabled = false;
+                    downloadBtn.textContent = originalBtnText;
+                }
+            });
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            originalData = null;
+            optimizedData = null;
+            originalSize = 0;
+            originalString = '';
+            sizeAnalysis = null;
+            fileInput.value = '';
+            fileInfo.style.display = 'none';
+            statsSection.style.display = 'none';
+            controlsSection.style.display = 'none';
+            previewSection.style.display = 'none';
+            detailsSection.style.display = 'none';
+            sizeBreakdownSection.style.display = 'none';
+            document.getElementById('downloadBtn').disabled = true;
+            document.querySelector('input[name="filter"][value="none"]').checked = true;
+            document.getElementById('removeLastOffers').checked = false;
+            document.getElementById('removeRecipeFlipGroups').checked = false;
+            document.getElementById('removeMetadata').checked = false;
+        });
+    </script>
+</body>
+</html>
